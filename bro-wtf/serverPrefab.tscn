@@ -1,0 +1,100 @@
+[gd_scene format=3 uid="uid://cbr472nf726xf"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_w4tmx"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_w4tmx"]
+bg_color = Color(1, 0, 0, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[node name="HBoxContainer2" type="HBoxContainer" unique_id=1600646204]
+size_flags_vertical = 3
+theme_override_constants/separation = 0
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=2126758639]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.36
+theme_override_styles/panel = SubResource("StyleBoxEmpty_w4tmx")
+
+[node name="name" type="RichTextLabel" parent="PanelContainer" unique_id=80095962]
+layout_mode = 2
+text = "name"
+fit_content = true
+scroll_active = false
+vertical_alignment = 1
+
+[node name="PanelContainer2" type="PanelContainer" parent="." unique_id=734306947]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.17
+theme_override_styles/panel = SubResource("StyleBoxEmpty_w4tmx")
+
+[node name="port" type="RichTextLabel" parent="PanelContainer2" unique_id=1807935262]
+layout_mode = 2
+text = "port"
+fit_content = true
+scroll_active = false
+vertical_alignment = 1
+
+[node name="PanelContainer3" type="PanelContainer" parent="." unique_id=1585925126]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.28
+theme_override_styles/panel = SubResource("StyleBoxEmpty_w4tmx")
+
+[node name="players" type="RichTextLabel" parent="PanelContainer3" unique_id=1248088769]
+layout_mode = 2
+text = "players"
+fit_content = true
+scroll_active = false
+vertical_alignment = 1
+
+[node name="PanelContainer4" type="PanelContainer" parent="." unique_id=482692752]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_w4tmx")
+
+[node name="Control" type="Control" parent="PanelContainer4" unique_id=587010117]
+layout_mode = 2
+
+[node name="tpsStick" type="Panel" parent="PanelContainer4/Control" unique_id=515813319]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.018
+anchor_top = 0.082
+anchor_right = 0.9
+anchor_bottom = 0.202
+theme_override_styles/panel = SubResource("StyleBoxFlat_w4tmx")
+
+[node name="tpsCount" type="RichTextLabel" parent="PanelContainer4/Control" unique_id=545037061]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.029000001
+anchor_top = 0.268
+anchor_right = 0.40100002
+anchor_bottom = 0.51000005
+offset_right = -0.009002686
+offset_bottom = -0.958004
+text = "tps: 9/60"
+fit_content = true
+scroll_active = false
+
+[node name="PanelContainer5" type="PanelContainer" parent="." unique_id=1575118257]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxEmpty_w4tmx")
+
+[node name="status" type="RichTextLabel" parent="PanelContainer5" unique_id=1585726351]
+layout_mode = 2
+text = "status"
+fit_content = true
+scroll_active = false
+vertical_alignment = 1

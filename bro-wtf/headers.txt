@@ -1,0 +1,5 @@
+bmp	image/bmp	[RFC7903]
+jpeg	image/jpeg	[RFC2045][RFC2046]
+png	image/png	[W3C][PNG_WG][PNG]
+svg+xml	image/svg+xml	[W3C][http://www.w3.org/TR/SVG/mimereg.html]
+webp	image/webp

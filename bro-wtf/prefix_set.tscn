@@ -1,0 +1,67 @@
+[gd_scene format=3 uid="uid://b5vc1xmeulhu3"]
+
+[ext_resource type="Script" uid="uid://bqmh8o734rqye" path="res://prefix_window_manager.gd" id="1_d3sw5"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_d3sw5"]
+bg_color = Color(0.93, 0.40873504, 0.38130003, 0.5372549)
+
+[node name="Window" type="Window" unique_id=63797366 node_paths=PackedStringArray("despt", "url")]
+transparent_bg = true
+oversampling_override = 1.0
+title = "prefix setter"
+initial_position = 4
+size = Vector2i(445, 192)
+transparent = true
+maximize_disabled = true
+script = ExtResource("1_d3sw5")
+despt = NodePath("Control/PanelContainer/VBoxContainer/Label")
+url = NodePath("Control/PanelContainer/VBoxContainer/HBoxContainer/LineEdit")
+
+[node name="Control" type="Control" parent="." unique_id=2120015967]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+scale = Vector2(1.0031456, 0.9978679)
+
+[node name="PanelContainer" type="PanelContainer" parent="Control" unique_id=272675348]
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.1
+anchor_top = 0.5
+anchor_right = 0.9
+anchor_bottom = 0.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_d3sw5")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="Control/PanelContainer" unique_id=146367557]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="Control/PanelContainer/VBoxContainer" unique_id=320800203]
+custom_minimum_size = Vector2(250, 75)
+layout_mode = 2
+autowrap_mode = 3
+
+[node name="LinkButton" type="LinkButton" parent="Control/PanelContainer/VBoxContainer" unique_id=1131461846]
+layout_mode = 2
+text = "click to read offical docs"
+uri = "https://learn.microsoft.com/zh-cn/dotnet/api/system.net.httplistener?view=net-10.0#remarks"
+
+[node name="HBoxContainer" type="HBoxContainer" parent="Control/PanelContainer/VBoxContainer" unique_id=1241389929]
+layout_mode = 2
+
+[node name="LineEdit" type="LineEdit" parent="Control/PanelContainer/VBoxContainer/HBoxContainer" unique_id=1274509118]
+layout_mode = 2
+size_flags_horizontal = 3
+placeholder_text = "url here"
+
+[node name="Button" type="Button" parent="Control/PanelContainer/VBoxContainer/HBoxContainer" unique_id=1713859122]
+layout_mode = 2
+text = "Apply"
+
+[connection signal="focus_entered" from="." to="." method="_on_focus_entered"]
+[connection signal="focus_exited" from="." to="." method="_on_focus_exited"]
+[connection signal="pressed" from="Control/PanelContainer/VBoxContainer/HBoxContainer/Button" to="." method="_on_button_pressed"]

@@ -1,0 +1,307 @@
+[gd_scene format=3 uid="uid://b2r73glfpnyup"]
+
+[ext_resource type="Script" uid="uid://dphdq7xftl5aj" path="res://ServerStateListener.cs" id="1_ee4bf"]
+[ext_resource type="Shader" uid="uid://p311r1bjfmxr" path="res://blur.gdshader" id="1_qtu10"]
+[ext_resource type="Script" uid="uid://cpvg64qab8uwb" path="res://misc/change_image.gd" id="2_iy58a"]
+[ext_resource type="Script" uid="uid://cimjuyxbafyld" path="res://addons/table_container/table_container.gd" id="3_ee4bf"]
+[ext_resource type="Texture2D" uid="uid://b7vh370kornli" path="res://icon.svg" id="3_fj5cn"]
+[ext_resource type="Shader" uid="uid://c8p5pcylpnayo" path="res://glass.gdshader" id="5_0ytqx"]
+[ext_resource type="Script" uid="uid://dfxojqj8xcsmn" path="res://content_manager.gd" id="5_kbped"]
+[ext_resource type="PackedScene" uid="uid://cbr472nf726xf" path="res://serverPrefab.tscn" id="6_fj5cn"]
+[ext_resource type="Script" uid="uid://rlcs160716q4" path="res://ImgAPIs/DefaultImgAPI.gd" id="8_6a6wx"]
+[ext_resource type="PackedScene" uid="uid://xobwjcb0y3f8" path="res://sub_node.tscn" id="8_sky72"]
+[ext_resource type="PackedScene" uid="uid://b5vc1xmeulhu3" path="res://prefix_set.tscn" id="10_pxugv"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_eh0v1"]
+shader = ExtResource("1_qtu10")
+shader_parameter/blur_amount = 10.0
+shader_parameter/brightness = 1.0
+shader_parameter/quality = 1
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_pxugv"]
+shader = ExtResource("5_0ytqx")
+shader_parameter/blur_amount = 4.65200022097
+shader_parameter/brightness = 0.96800004598
+shader_parameter/tint = Color(0.5, 0.5, 0.5, 0)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_62e2m"]
+bg_color = Color(0.23, 0.23, 0.23, 0.3764706)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_0ytqx"]
+draw_center = false
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 11
+corner_radius_bottom_left = 11
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_kbped"]
+bg_color = Color(1, 1, 1, 0.08235294)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_qtu10"]
+bg_color = Color(0.87, 0.87, 0.87, 0.3019608)
+corner_radius_top_left = 11
+corner_radius_top_right = 11
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pxugv"]
+bg_color = Color(0.6, 0.6, 0.6, 0.4)
+corner_radius_top_left = 11
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_fj5cn"]
+bg_color = Color(0.6, 0.6, 0.6, 0.4)
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_eh0v1"]
+bg_color = Color(0.6, 0.6, 0.6, 0.4)
+corner_radius_top_right = 11
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_0ytqx"]
+
+[sub_resource type="StyleBoxEmpty" id="StyleBoxEmpty_pxugv"]
+
+[node name="Control" type="Control" unique_id=624638975]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_ee4bf")
+
+[node name="background" type="Control" parent="." unique_id=229306171 node_paths=PackedStringArray("ui_root", "bg_texture_rect")]
+texture_filter = 6
+clip_contents = true
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("2_iy58a")
+defaultImage = ExtResource("3_fj5cn")
+ui_root = NodePath("../PanelContainer")
+bg_texture_rect = NodePath("TextureRect")
+
+[node name="TextureRect" type="TextureRect" parent="background" unique_id=1103432371]
+material = SubResource("ShaderMaterial_eh0v1")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_fj5cn")
+expand_mode = 2
+stretch_mode = 6
+
+[node name="TextureRect2" type="TextureRect" parent="background" unique_id=1218394353]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_fj5cn")
+expand_mode = 2
+stretch_mode = 5
+
+[node name="PanelContainer" type="PanelContainer" parent="." unique_id=1007101434]
+material = SubResource("ShaderMaterial_pxugv")
+layout_mode = 1
+anchors_preset = -1
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -475.0
+offset_top = -142.5
+offset_right = 475.0
+offset_bottom = 142.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer" unique_id=1824701155]
+custom_minimum_size = Vector2(950, 285)
+layout_mode = 2
+theme_override_constants/separation = 2
+alignment = 1
+
+[node name="Main" type="PanelContainer" parent="PanelContainer/VBoxContainer" unique_id=197616098]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.72
+theme_override_styles/panel = SubResource("StyleBoxFlat_62e2m")
+
+[node name="PanelContainer" type="PanelContainer" parent="PanelContainer/VBoxContainer/Main" unique_id=220312599]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_0ytqx")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/VBoxContainer/Main/PanelContainer" unique_id=1589880045]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="PanelContainer" type="PanelContainer" parent="PanelContainer/VBoxContainer/Main/PanelContainer/VBoxContainer" unique_id=1646984426]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_kbped")
+
+[node name="title" type="RichTextLabel" parent="PanelContainer/VBoxContainer/Main/PanelContainer/VBoxContainer/PanelContainer" unique_id=1116012003]
+layout_mode = 2
+theme_override_font_sizes/normal_font_size = 30
+text = "Server list:"
+fit_content = true
+
+[node name="HFlowContainer" type="HFlowContainer" parent="PanelContainer/VBoxContainer/Main/PanelContainer/VBoxContainer" unique_id=866702937]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 3.79
+theme_override_constants/h_separation = 16
+
+[node name="detailed" type="PanelContainer" parent="PanelContainer/VBoxContainer" unique_id=42931166]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_qtu10")
+
+[node name="VBoxContainer" type="VBoxContainer" parent="PanelContainer/VBoxContainer/detailed" unique_id=639612122]
+layout_mode = 2
+
+[node name="table" type="VBoxContainer" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer" unique_id=905359486]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 3.1
+theme_override_constants/separation = 0
+script = ExtResource("3_ee4bf")
+separation_horizontal = 0
+separation_vertical = 0
+
+[node name="HBoxContainer" type="HBoxContainer" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table" unique_id=371245704]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.0
+theme_override_constants/separation = 0
+
+[node name="PanelContainer" type="PanelContainer" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer" unique_id=2137961463]
+custom_minimum_size = Vector2(75, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.36
+theme_override_styles/panel = SubResource("StyleBoxFlat_pxugv")
+
+[node name="name" type="RichTextLabel" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer/PanelContainer" unique_id=236584088]
+custom_minimum_size = Vector2(75, 23)
+layout_mode = 2
+text = "name"
+fit_content = true
+scroll_active = false
+vertical_alignment = 1
+
+[node name="PanelContainer2" type="PanelContainer" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer" unique_id=1821391301]
+custom_minimum_size = Vector2(42, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.17
+theme_override_styles/panel = SubResource("StyleBoxFlat_fj5cn")
+
+[node name="port" type="RichTextLabel" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer/PanelContainer2" unique_id=1303824863]
+custom_minimum_size = Vector2(42, 23)
+layout_mode = 2
+text = "port"
+fit_content = true
+scroll_active = false
+vertical_alignment = 1
+
+[node name="PanelContainer3" type="PanelContainer" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer" unique_id=1588229009]
+custom_minimum_size = Vector2(73, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.28
+theme_override_styles/panel = SubResource("StyleBoxFlat_fj5cn")
+
+[node name="players" type="RichTextLabel" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer/PanelContainer3" unique_id=325679266]
+custom_minimum_size = Vector2(73, 23)
+layout_mode = 2
+text = "players"
+fit_content = true
+scroll_active = false
+vertical_alignment = 1
+
+[node name="PanelContainer4" type="PanelContainer" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer" unique_id=1739899970]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_fj5cn")
+
+[node name="tps" type="RichTextLabel" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer/PanelContainer4" unique_id=1316370514]
+layout_mode = 2
+text = "tps"
+fit_content = true
+scroll_active = false
+vertical_alignment = 1
+
+[node name="PanelContainer5" type="PanelContainer" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer" unique_id=1161958923]
+custom_minimum_size = Vector2(1, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_eh0v1")
+
+[node name="status" type="RichTextLabel" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer/PanelContainer5" unique_id=587715622]
+layout_mode = 2
+text = "status"
+fit_content = true
+scroll_active = false
+vertical_alignment = 1
+
+[node name="PanelContainer2" type="PanelContainer" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer" unique_id=1687687489]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.13
+theme_override_styles/panel = SubResource("StyleBoxEmpty_0ytqx")
+
+[node name="LastUpdate" type="Label" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/PanelContainer2" unique_id=1756757307]
+layout_mode = 2
+text = "last update:0"
+
+[node name="PanelContainer3" type="PanelContainer" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer" unique_id=1522768037]
+layout_mode = 2
+size_flags_vertical = 3
+size_flags_stretch_ratio = 0.13
+theme_override_styles/panel = SubResource("StyleBoxEmpty_pxugv")
+
+[node name="ImageURL" type="Label" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/PanelContainer3" unique_id=76075464]
+layout_mode = 2
+text = "imageurl:res://icon.svg"
+
+[node name="ContentManager" type="Control" parent="." unique_id=342215394 node_paths=PackedStringArray("imgapi", "table", "lastupdate", "ImageURL", "serverstate", "ConclusionNode")]
+anchors_preset = 0
+offset_right = 40.0
+offset_bottom = 40.0
+script = ExtResource("5_kbped")
+imgapi = NodePath("Node")
+table = NodePath("../PanelContainer/VBoxContainer/detailed/VBoxContainer/table")
+lastupdateText = "Last update: %s"
+lastupdate = NodePath("../PanelContainer/VBoxContainer/detailed/VBoxContainer/PanelContainer2/LastUpdate")
+ImageURLText = "Image Url: %s"
+ImageURL = NodePath("../PanelContainer/VBoxContainer/detailed/VBoxContainer/PanelContainer3/ImageURL")
+serverPrefab = ExtResource("6_fj5cn")
+conclusPrefab = ExtResource("8_sky72")
+serverstate = NodePath("..")
+ConclusionNode = NodePath("../PanelContainer/VBoxContainer/Main/PanelContainer/VBoxContainer/HFlowContainer")
+prefabOfWindow = ExtResource("10_pxugv")
+
+[node name="Node" type="Node" parent="ContentManager" unique_id=1430906543]
+script = ExtResource("8_6a6wx")
+ImageAPIAddress = "https://io.wss.moe/image"
+
+[connection signal="AfterGetScreenshot" from="." to="ContentManager" method="_on_control_after_get_screenshot"]
+[connection signal="OnDeleteServers" from="." to="ContentManager" method="_on_control_on_delete_servers"]
+[connection signal="OnFlushServers" from="." to="ContentManager" method="_on_control_on_flush_servers"]
+[connection signal="OnHttpListenerFailed" from="." to="ContentManager" method="_on_control_on_http_listener_failed"]
+[connection signal="OnUpdateServer" from="." to="ContentManager" method="_on_control_on_update_server"]
+[connection signal="OnImgAccquired" from="ContentManager" to="background" method="_on_content_manager_on_img_accquired"]
+[connection signal="OnUpdateUI" from="ContentManager" to="background" method="_on_content_manager_on_update_ui"]

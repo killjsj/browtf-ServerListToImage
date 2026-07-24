@@ -1,0 +1,10 @@
+[gd_scene format=3 uid="uid://xobwjcb0y3f8"]
+
+[node name="subNode" type="PanelContainer" unique_id=274013745]
+custom_minimum_size = Vector2(100, 35)
+
+[node name="text" type="RichTextLabel" parent="." unique_id=1635112770]
+layout_mode = 2
+text = "123313"
+fit_content = true
+scroll_active = false
