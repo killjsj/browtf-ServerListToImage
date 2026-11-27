@@ -2,7 +2,7 @@ shader_type canvas_item;
 
 uniform float blur_amount : hint_range(0.0, 10.0) = 4.0;
 uniform float brightness : hint_range(0.0, 1.0) = 0.8;
-uniform int quality : hint_range(0, 2) = 1;
+uniform int quality : hint_range(0, 2) = 2;
 
 void fragment() {
 	{

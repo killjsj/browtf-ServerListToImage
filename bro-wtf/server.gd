@@ -20,6 +20,8 @@ func FromDict(dict:Dictionary,lastUpdated:float = Time.get_unix_time_from_system
 	port = dict.get("port",port)
 	id = dict.get("id",id)
 	idle = dict.get("idle",idle)
+	if idle:
+		tps = maxtps
 	LastUpdated = lastUpdated
 
 var Alive:bool:
@@ -28,10 +30,21 @@ var Alive:bool:
 
 var status:String:
 	get:
-		var SupposedDiedstr:String = "Died"
+		var scene_tree := Engine.get_main_loop() as SceneTree
+		var app_config: Node = scene_tree.root.get_node_or_null("AppConfig") if scene_tree != null else null
+		var died_text := "Died"
+		var alive_text := "Alive"
+		var idle_suffix := ",Last report:in Idle State,tps report not reliable"
+		var last_update_format := ",Last update at:%s"
+		if app_config != null:
+			died_text = str(app_config.call("get_ui_text", "server_died", died_text))
+			alive_text = str(app_config.call("get_ui_text", "server_alive", alive_text))
+			idle_suffix = str(app_config.call("get_ui_text", "server_idle_suffix", idle_suffix))
+			last_update_format = str(app_config.call("get_ui_text", "server_last_update", last_update_format))
+		var SupposedDiedstr:String = died_text
 		if(Alive):
-			SupposedDiedstr = "Alive"
+			SupposedDiedstr = alive_text
 		if(idle):
-			SupposedDiedstr += ",Last report:in Idle State,tps report not reliable"
-		return "%s,Last update at:%s" % \
-			[SupposedDiedstr,Time.get_datetime_string_from_unix_time((LastUpdated + 60 *Time.get_time_zone_from_system()["bias"]),true)]
+			SupposedDiedstr += idle_suffix
+		return "%s%s" % \
+			[SupposedDiedstr,last_update_format % Time.get_datetime_string_from_unix_time((LastUpdated + 60 *Time.get_time_zone_from_system()["bias"]),true)]

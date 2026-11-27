@@ -1,0 +1,10 @@
+.vs/
+bruh-ServerInfoUpdater-plugin/bruh-ServerInfoUpdater-plugin/bin
+bruh-ServerInfoUpdater-plugin/bruh-ServerInfoUpdater-plugin/bin/*
+bruh-ServerInfoUpdater-plugin/bruh-ServerInfoUpdater-plugin/bin/**
+bruh-ServerInfoUpdater-plugin/bruh-ServerInfoUpdater-plugin/obj
+bruh-ServerInfoUpdater-plugin/bruh-ServerInfoUpdater-plugin/obj/*
+bruh-ServerInfoUpdater-plugin/bruh-ServerInfoUpdater-plugin/obj/**
+bruh-ServerInfoUpdater-plugin/bruh-ServerInfoUpdater-plugin/bin/Debug/Assembly-CSharp.dll
+bruh-ServerInfoUpdater-plugin/packages/*
+bro-wtf/build/*

@@ -1,20 +1,19 @@
 using Godot;
 using Godot.Collections;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Logging;
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.ComponentModel;
 using System.IO;
-using System.Linq;
-using System.Net;
-using System.Net.Http;
+using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using Array = Godot.Collections.Array;
-using HttpClient = Godot.HttpClient;
 
 public partial class ServerStateListener : Control
 {
-    public static HttpListener listener;
     public static bool Inited = false;
     public Godot.Mutex SyncLock = new();
     public Godot.Mutex EncodeLock = new();
@@ -24,6 +23,7 @@ public partial class ServerStateListener : Control
     public Queue<byte[]> EncodedDataQueue = new();
     public Queue<string> putQueue = new();
     public Queue<string> deleteQueue = new();
+    private WebApplication application;
     [Signal]
     public delegate void OnHttpListenerFailedEventHandler(string info, bool isNeedChangeUrl);
     [Signal]
@@ -34,266 +34,308 @@ public partial class ServerStateListener : Control
     public delegate void OnDeleteServersEventHandler(int Server);
     [Signal]
     public delegate void AfterGetScreenshotEventHandler();
-    public GodotThread thread = new();
     public GodotThread encoderThread = new();
     public Control targetControl;
-    public bool isNeedScreenShot = false;
     public bool isStoping = false;
+    private int screenshotRequested;
     CancellationTokenSource cancellationToken;
+    private CancellationToken serverLifetimeToken;
     [Export]
     public string HttpListenerPrefix = "http://127.0.0.1:1234/";
     private int _cid = 0;
-    public int nid { get { _cid++; return _cid; } }
+    public int nid { get { return Interlocked.Increment(ref _cid); } }
+
     public void TryInit()
     {
-        if (!Inited)
+        StopServer().GetAwaiter().GetResult();
+        WebApplication newApplication = null;
+        try
         {
-            try
+            cancellationToken = new();
+            serverLifetimeToken = cancellationToken.Token;
+            isStoping = false;
+            encoderThread = new GodotThread();
+            encoderThread.Start(Callable.From(EncodeThread));
+
+            var builder = WebApplication.CreateBuilder(new WebApplicationOptions
             {
-                cancellationToken = new();
-                listener = new();
-                listener.Prefixes.Add(HttpListenerPrefix);
-                listener.Start();
-                isStoping = false;
-                encoderThread.Start(Callable.From(EncodeThread));
-                thread.Start(Callable.From(HTTPListenThread));
-                Inited = true;
-            }
-            catch (Exception e)
-            {
-                bool isneedchanged = e is HttpListenerException he && he.ErrorCode == 5;
-                if (e is ArgumentException) isneedchanged = true;
-                EmitSignalOnHttpListenerFailed(e.ToString(), isneedchanged);
-            }
+                Args = System.Array.Empty<string>()
+            });
+            builder.Logging.ClearProviders();
+            builder.WebHost.UseUrls(GetKestrelAddress(HttpListenerPrefix));
+            newApplication = builder.Build();
+            newApplication.Run(HandleHttpRequestAsync);
+            newApplication.StartAsync(cancellationToken.Token).GetAwaiter().GetResult();
+
+            application = newApplication;
+            Inited = true;
         }
-        else
+        catch (Exception e)
         {
-            GD.PrintErr("Twice init!Regening args");
             isStoping = true;
-            listener.Stop();
-            cancellationToken.Cancel();
-
-            thread.WaitToFinish();
-            encoderThread.WaitToFinish();
-
-            listener.Abort();
-            cancellationToken.Dispose();
+            cancellationToken?.Cancel();
+            if (newApplication != null)
+            {
+                newApplication.DisposeAsync().AsTask().GetAwaiter().GetResult();
+            }
+            if (encoderThread.IsStarted())
+            {
+                encoderThread.WaitToFinish();
+            }
+            cancellationToken?.Dispose();
+            cancellationToken = null;
             Inited = false;
-            TryInit();
+            GD.PrintErr(e);
+            EmitSignalOnHttpListenerFailed(e.ToString(), true);
         }
     }
+
     public override void _Ready()
     {
         targetControl = this;
         if (targetControl == null) { GD.PrintErr("[_Ready]targetControl == null"); return; }
+        var appConfig = GetNodeOrNull<Node>("/root/AppConfig");
+        if (appConfig != null)
+        {
+            var configuredPrefix = appConfig.Get("server_prefix").AsString();
+            if (!string.IsNullOrWhiteSpace(configuredPrefix))
+            {
+                HttpListenerPrefix = configuredPrefix;
+            }
+        }
         TryInit();
     }
 
     public override void _ExitTree()
     {
-        isStoping = true;
-        listener.Stop();
-        cancellationToken.Cancel();
-
-        thread.WaitToFinish();
-        encoderThread.WaitToFinish();
-
-        listener.Abort();
-        cancellationToken.Dispose();
-
-        Inited = false;
+        _ = StopServer();
         base._ExitTree();
     }
-    public async void HTTPListenThread()
+
+    private Task StopServer()
     {
-        cancellationToken.Token.ThrowIfCancellationRequested();
+        isStoping = true;
+        var serverLifetime = cancellationToken;
+        serverLifetime?.Cancel();
+
+        var server = application;
+        application = null;
+        cancellationToken = null;
+        Inited = false;
+
+        if (encoderThread.IsStarted())
+        {
+            encoderThread.WaitToFinish();
+        }
+
+        if (server == null)
+        {
+            serverLifetime?.Dispose();
+            return Task.CompletedTask;
+        }
+
+        return StopServerAsync(server, serverLifetime);
+    }
+
+    private static async Task StopServerAsync(WebApplication server, CancellationTokenSource serverLifetime)
+    {
         try
         {
-            while (!isStoping)
-            {
-
-                if (targetControl == null) { GD.PrintErr("[HTTPListenThread]targetControl == null"); return; }
-                var context = await listener.GetContextAsync();
-                if (context != null)
-                {
-                    var req = context.Request;
-                    if (req.Url.Segments.Length == 2 && req.Url.Segments.Last() == "favicon.ico")
-                    {
-                        context.Response.StatusCode = 404;
-                        context.Response.Close();
-                        continue;
-                    }
-                    var logstr = $"[HTTP] Request in! Method:{req.HttpMethod} IP:{req.RemoteEndPoint} context.User.Identity:{context.User?.Identity} req.Url:{req.Url}";
-                    GD.Print(logstr);
-
-                    if (req.HttpMethod == "POST")
-                    {
-                        ProcessPostReq(context, req);
-                    }
-                    else if (req.HttpMethod == "GET")
-                    {
-                        ProcessGetReq(context, req);
-                    }
-                    else if (req.HttpMethod == "PUT")
-                    {
-                        ProcessPutReq(context, req);
-                    }
-                    else if (req.HttpMethod == "DELETE")
-                    {
-                        ProcessDeleteReq(context, req);
-                    }
-                    GD.Print($"[HTTP] Request out:Method:{req.HttpMethod} IP:{req.RemoteEndPoint} context.User.Identity:{context.User?.Identity} with result code:{context.Response.StatusCode}");
-                }
-
-            }
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            await server.StopAsync(timeout.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            Console.Error.WriteLine("Timed out while stopping Kestrel.");
         }
         catch (Exception e)
         {
-            if (e is HttpListenerException es && es.ErrorCode == 995)
+            Console.Error.WriteLine($"Error stopping Kestrel: {e}");
+        }
+        finally
+        {
+            try
             {
+                await server.DisposeAsync().ConfigureAwait(false);
+            }
+            catch (Exception e)
+            {
+                Console.Error.WriteLine($"Error disposing Kestrel: {e}");
+            }
+            finally
+            {
+                serverLifetime?.Dispose();
+            }
+        }
+    }
+
+    private static string GetKestrelAddress(string prefix)
+    {
+        var normalizedPrefix = prefix
+            .Replace("http://+:", "http://0.0.0.0:", StringComparison.OrdinalIgnoreCase)
+            .Replace("http://*:", "http://0.0.0.0:", StringComparison.OrdinalIgnoreCase);
+        if (!Uri.TryCreate(normalizedPrefix, UriKind.Absolute, out var uri) || uri.Scheme != Uri.UriSchemeHttp)
+        {
+            throw new ArgumentException("Kestrel requires a valid HTTP address, for example http://127.0.0.1:1234/.", nameof(prefix));
+        }
+
+        var host = uri.Host is "+" or "*" ? "0.0.0.0" : uri.Host;
+        var address = new UriBuilder(uri)
+        {
+            Host = host,
+            Path = string.Empty,
+            Query = string.Empty,
+            Fragment = string.Empty
+        };
+        return address.Uri.GetLeftPart(UriPartial.Authority);
+    }
+
+    private async Task HandleHttpRequestAsync(HttpContext context)
+    {
+        using var requestLifetime = CancellationTokenSource.CreateLinkedTokenSource(
+            context.RequestAborted,
+            serverLifetimeToken);
+        context.RequestAborted = requestLifetime.Token;
+
+        var request = context.Request;
+        var remoteAddress = context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+        try
+        {
+            if (targetControl == null)
+            {
+                await WriteTextResponseAsync(context, StatusCodes.Status503ServiceUnavailable, "Server is not ready.");
                 return;
             }
-            GD.PrintErr(e);
-        }
-    }
-    private void ProcessDeleteReq(HttpListenerContext context, HttpListenerRequest req)
-    {
-        if (req.HasEntityBody)
-        {
-            var s = req.InputStream;
-            var enc = req.ContentEncoding;
-            var reader = new System.IO.StreamReader(s, enc);
-            string js = reader.ReadToEnd();
+
+            if (string.Equals(request.Path.Value, "/favicon.ico", StringComparison.OrdinalIgnoreCase))
             {
-                SyncLock.Lock();
-                deleteQueue.Enqueue(js);
+                context.Response.StatusCode = StatusCodes.Status404NotFound;
+                return;
+            }
+
+            GD.Print($"[HTTP] Request in! Method:{request.Method} IP:{remoteAddress} req.Url:{request.Scheme}://{request.Host}{request.Path}{request.QueryString}");
+            switch (request.Method)
+            {
+                case "GET":
+                    await ProcessGetReqAsync(context);
+                    break;
+                case "POST":
+                    await ProcessBodyReqAsync(context, FlushQueue);
+                    break;
+                case "PUT":
+                    await ProcessBodyReqAsync(context, putQueue);
+                    break;
+                case "DELETE":
+                    await ProcessBodyReqAsync(context, deleteQueue);
+                    break;
+                default:
+                    context.Response.Headers.Allow = "GET, POST, PUT, DELETE";
+                    await WriteTextResponseAsync(context, StatusCodes.Status405MethodNotAllowed, "Method not allowed.");
+                    break;
+            }
+        }
+        catch (OperationCanceledException) when (context.RequestAborted.IsCancellationRequested)
+        {
+        }
+        catch (Exception e)
+        {
+            GD.PrintErr($"HTTP request failed: {e}");
+            if (!context.Response.HasStarted)
+            {
+                await WriteTextResponseAsync(context, StatusCodes.Status500InternalServerError, "Internal server error.");
+            }
+        }
+
+        GD.Print($"[HTTP] Request out:Method:{request.Method} IP:{remoteAddress} with result code:{context.Response.StatusCode}");
+    }
+
+    private async Task ProcessBodyReqAsync(HttpContext context, Queue<string> queue)
+    {
+        string body;
+        using (var reader = new StreamReader(context.Request.Body, Encoding.UTF8, true, 1024, true))
+        {
+            body = await reader.ReadToEndAsync(context.RequestAborted);
+        }
+
+        if (!string.IsNullOrEmpty(body))
+        {
+            SyncLock.Lock();
+            try
+            {
+                queue.Enqueue(body);
+            }
+            finally
+            {
                 SyncLock.Unlock();
             }
-            reader.Close();
-            s.Close();
+        }
 
-            HttpListenerResponse response = context.Response;
-            response.StatusCode = 200;
-            string responseString = "OK";
-            byte[] buffer = System.Text.Encoding.UTF8.GetBytes(responseString);
-            response.ContentLength64 = buffer.Length;
-            System.IO.Stream output = response.OutputStream;
-            output.Write(buffer, 0, buffer.Length);
-            output.Close();
-        }
+        await WriteTextResponseAsync(context, StatusCodes.Status200OK, "OK");
     }
-    private void ProcessGetReq(HttpListenerContext context, HttpListenerRequest req)
+
+    private async Task ProcessGetReqAsync(HttpContext context)
     {
-        var url = req.Url;
-        HttpListenerResponse response = context.Response;
-        if (url.AbsoluteUri.Last() == '/')
+        var path = context.Request.Path.Value?.TrimEnd('/') ?? string.Empty;
+        if (string.Equals(path, "/getId", StringComparison.OrdinalIgnoreCase))
         {
-            var nom = url.AbsoluteUri.SkipLast(1);
-            var s = new string(nom.ToArray());
-            url = new Uri(s);
-        }
-        if (url.Segments.Length == 2 && url.Segments[1] == "getId")
-        {
-            Dictionary jsondata = new Dictionary()
+            Dictionary jsondata = new()
             {
-              {"id",nid}
+                { "id", nid }
             };
-            var json = Json.Stringify(jsondata);
-            byte[] err = System.Text.Encoding.UTF8.GetBytes(json);
-            response.StatusCode = 200;
-            response.ContentLength64 = err.Length;
-            response.OutputStream.Write(err, 0, err.Length);
+            await WriteTextResponseAsync(context, StatusCodes.Status200OK, Json.Stringify(jsondata), "application/json; charset=utf-8");
+            return;
         }
-        else
-        {
-            isNeedScreenShot = true;
-            byte[] pngBytes = null;
-            var timeout = DateTime.UtcNow.AddSeconds(3);
-            while (DateTime.UtcNow < timeout)
-            {
-                if (SyncLock.TryLock())
-                {
-                    bool hasData = ScreenshotDataQueue.TryDequeue(out pngBytes);
-                    SyncLock.Unlock();
-                    if (hasData) break;
-                }
-                System.Threading.Thread.Sleep(10);
-            }
-            if (pngBytes != null)
-            {
-                response.StatusCode = 200;
-                response.ContentType = "image/png";
-                response.ContentLength64 = pngBytes.Length;
-                response.OutputStream.Write(pngBytes, 0, pngBytes.Length);
-            }
-            else
-            {
-                response.StatusCode = 500;
-                byte[] err = System.Text.Encoding.UTF8.GetBytes("Screenshot timeout");
-                response.ContentLength64 = err.Length;
-                response.OutputStream.Write(err, 0, err.Length);
-            }
-            response.OutputStream.Close();
-            response.Close();
-        }
-    }
-    private void ProcessPutReq(HttpListenerContext context, HttpListenerRequest req)
-    {
-        if (req.HasEntityBody)
-        {
-            var s = req.InputStream;
-            var enc = req.ContentEncoding;
-            var reader = new System.IO.StreamReader(s, enc);
-            string js = reader.ReadToEnd();
-            {
-                SyncLock.Lock();
-                putQueue.Enqueue(js);
-                SyncLock.Unlock();
-            }
-            reader.Close();
-            s.Close();
 
-            HttpListenerResponse response = context.Response;
-            response.StatusCode = 200;
-            string responseString = "OK";
-            byte[] buffer = System.Text.Encoding.UTF8.GetBytes(responseString);
-            response.ContentLength64 = buffer.Length;
-            System.IO.Stream output = response.OutputStream;
-            output.Write(buffer, 0, buffer.Length);
-            output.Close();
-        }
-    }
-    private void ProcessPostReq(HttpListenerContext context, HttpListenerRequest req)
-    {
-        if (req.HasEntityBody)
+        Interlocked.Exchange(ref screenshotRequested, 1);
+        byte[] pngBytes = null;
+        var timeout = DateTime.UtcNow.AddSeconds(3);
+        while (DateTime.UtcNow < timeout)
         {
-            var s = req.InputStream;
-            var enc = req.ContentEncoding;
-            var reader = new System.IO.StreamReader(s, enc);
-            string js = reader.ReadToEnd();
+            if (SyncLock.TryLock())
             {
-                SyncLock.Lock();
-                FlushQueue.Enqueue(js);
-                SyncLock.Unlock();
+                try
+                {
+                    if (ScreenshotDataQueue.TryDequeue(out pngBytes))
+                    {
+                        break;
+                    }
+                }
+                finally
+                {
+                    SyncLock.Unlock();
+                }
             }
-            reader.Close();
-            s.Close();
-            HttpListenerResponse response = context.Response;
-            response.StatusCode = 200;
-            string responseString = "OK";
-            byte[] buffer = System.Text.Encoding.UTF8.GetBytes(responseString);
-            response.ContentLength64 = buffer.Length;
-            System.IO.Stream output = response.OutputStream;
-            output.Write(buffer, 0, buffer.Length);
-            output.Close();
+
+            await Task.Delay(10, context.RequestAborted);
         }
+
+        if (pngBytes == null)
+        {
+            await WriteTextResponseAsync(context, StatusCodes.Status500InternalServerError, "Screenshot timeout");
+            return;
+        }
+
+        context.Response.StatusCode = StatusCodes.Status200OK;
+        context.Response.ContentType = "image/png";
+        context.Response.ContentLength = pngBytes.Length;
+        await context.Response.Body.WriteAsync(pngBytes, context.RequestAborted);
     }
+
+    private static async Task WriteTextResponseAsync(HttpContext context, int statusCode, string body, string contentType = "text/plain; charset=utf-8")
+    {
+        var buffer = Encoding.UTF8.GetBytes(body);
+        context.Response.StatusCode = statusCode;
+        context.Response.ContentType = contentType;
+        context.Response.ContentLength = buffer.Length;
+        await context.Response.Body.WriteAsync(buffer, context.RequestAborted);
+    }
+
     public override void _PhysicsProcess(double delta)
     {
         if (targetControl == null) { GD.PrintErr("[_Process]targetControl == null"); return; }
         if (SyncLock.TryLock())
         {
-            if (isNeedScreenShot)
+            if (Interlocked.Exchange(ref screenshotRequested, 0) != 0)
             {
                 GetScreenShot();
             }
@@ -466,6 +508,5 @@ public partial class ServerStateListener : Control
         {
             GD.Print("Get ScreenShot Failed!");
         }
-        isNeedScreenShot = false;
     }
 }

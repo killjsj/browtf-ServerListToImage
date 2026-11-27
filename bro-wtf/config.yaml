@@ -1,0 +1,59 @@
+# broWTF settings. Relative script paths are resolved from this file's directory.
+# In the editor this file is next to project.godot; in an exported build it is next to the executable.
+
+server:
+  # HttpListener prefix for server updates and screenshots.
+  prefix: "http://127.0.0.1:1234/"
+
+window:
+  # 模式： fixed_resolution （固定分辨率）或 image_ratio （保持图片比例 未测试）。
+  mode: "fixed_resolution"
+  # 固定分辨率模式使用此宽高。
+  width: 1200
+  height: 800
+  # 图片比例模式使用此宽高作为最大范围。
+  image_ratio_width: 1900
+  image_ratio_height: 1000
+
+image:
+  # Select: default (direct image response), imgapicn (JSON with imgurl), or custom_powershell.
+  provider: "default"
+  # Direct image endpoint used by the default provider.
+  api_address: "https://io.wss.moe/image"
+  # JSON API endpoint used by the imgapicn provider.
+  imgapicn_address: "https://imgapi.cn/api.php?fl=dongman&gs=json"
+  # Custom script must write a direct image URL to stdout as its final output line.
+  custom_script: "custom_imgapi.ps1"
+  # PowerShell executable name or absolute path, e.g. pwsh or powershell.exe.
+  powershell_command: "powershell.exe"
+  # Number of retries after an image request fails.
+  max_retry_count: 3
+
+ui:
+  # Override any UI string to translate or customize it. Keep format tokens such as %s and %d.
+  server_list_title: "服务器列表："
+  column_name: "名称"
+  column_port: "端口"
+  column_players: "玩家"
+  column_tps: "TPS"
+  column_status: "状态"
+  last_update: "最后更新：%s"
+  image_url: "图片地址：%s"
+  image_url_placeholder: "图片地址："
+  total_servers: "服务器总数：%s"
+  online_servers: "在线服务器：%s"
+  offline_servers: "离线服务器：%s"
+  player_summary: "玩家数：%s / %s"
+  average_tps: "平均 TPS：%s"
+  tps_value: "TPS：%d/%d"
+  server_alive: "正常"
+  server_died: "离线"
+  server_idle_suffix: "，最近上报：处于空闲状态，TPS 数据不可靠"
+  server_last_update: "，最后更新时间：%s"
+  listener_error: "监听器启动失败：%s"
+  listener_change_hint: "监听地址 %s 失败，请更换地址或以管理员身份运行"
+  listener_change_button: "更改地址？"
+  prefix_window_title: "设置监听地址"
+  prefix_docs_button: "点击查看官方文档"
+  prefix_url_placeholder: "在此输入 URL"
+  prefix_apply_button: "应用"

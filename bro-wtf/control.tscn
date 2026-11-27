@@ -14,8 +14,8 @@
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_eh0v1"]
 shader = ExtResource("1_qtu10")
-shader_parameter/blur_amount = 10.0
-shader_parameter/brightness = 1.0
+shader_parameter/blur_amount = 3.69600017556
+shader_parameter/brightness = 0.9350000444125
 shader_parameter/quality = 1
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_pxugv"]
@@ -275,7 +275,7 @@ theme_override_styles/panel = SubResource("StyleBoxEmpty_pxugv")
 
 [node name="ImageURL" type="Label" parent="PanelContainer/VBoxContainer/detailed/VBoxContainer/PanelContainer3" unique_id=76075464]
 layout_mode = 2
-text = "imageurl:res://icon.svg"
+text = "imageurl:res://icon.svg why did you see this?"
 
 [node name="ContentManager" type="Control" parent="." unique_id=342215394 node_paths=PackedStringArray("imgapi", "table", "lastupdate", "ImageURL", "serverstate", "ConclusionNode")]
 anchors_preset = 0

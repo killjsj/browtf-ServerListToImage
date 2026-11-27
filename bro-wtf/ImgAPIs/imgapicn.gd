@@ -59,7 +59,9 @@ func _http_request_completed(redirects:Dictionary) -> void:
 	var lastReq = redirects.values()[-1]
 	
 	if(lastReq.body.size() > 0):
-		var image := BodyToImg.bytesToImage(lastReq.body)
+		var content_types: Array = lastReq.headers.get("Content-Type", [])
+		var content_type := str(content_types[0]) if not content_types.is_empty() else ""
+		var image := BodyToImg.bytesToImage(lastReq.body, content_type)
 		if(image != null):
 			LastDoneCallback.call_deferred(image,redirects)
 			tryCount = 0

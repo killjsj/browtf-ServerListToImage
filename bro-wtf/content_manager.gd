@@ -14,8 +14,7 @@ var ServerStateListenerClass := preload("res://ServerStateListener.cs")
 @export var screenWidth:int:
 	set(value):
 		_screenWidth = value
-		if(value != 0):
-			DisplayServer.window_set_size(Vector2i(_screenWidth,screenHeight))
+		_apply_window_size()
 	get:
 		return _screenWidth
 var _screenWidth:int
@@ -23,20 +22,69 @@ var _screenWidth:int
 @export var screenHeight:int:
 	set(value):
 		_screenHeight = value
-		if(value != 0):
-			DisplayServer.window_set_size(Vector2i(screenWidth,_screenHeight))
+		_apply_window_size()
 	get:
 		return _screenHeight
 var _screenHeight:int
+var _window_mode := "fixed"
+var _current_image_size := Vector2i.ZERO
+var _app_config: Node
 
-var instantiatedItems:Array[Node]
-var CacheServerList: Array[serverData]
+var instantiatedItems:Array[Node] = []
+var CacheServerList: Array[serverData] = []
 
 @export var ConclusionNode:HFlowContainer
 var _conclusion_nodes: Array[Node] = []
 
 func _ready() -> void:
+	_app_config = get_node_or_null("/root/AppConfig")
+	if _app_config != null:
+		_window_mode = str(_app_config.get("window_mode"))
+		screenWidth = int(_app_config.get("window_width"))
+		screenHeight = int(_app_config.get("window_height"))
+	_apply_window_size()
+	_apply_localized_static_text()
+	lastupdateText = _ui_text("last_update", lastupdateText)
+	ImageURLText = _ui_text("image_url", ImageURLText)
+	ImageURL.text = _ui_text("image_url_placeholder", "Image Url:")
+	_refresh_uis()
 	GetNewImage()
+
+func _apply_window_size() -> void:
+	if _screenWidth <= 0 or _screenHeight <= 0:
+		return
+	var target_size := Vector2i(_screenWidth, _screenHeight)
+	if _window_mode == "image_ratio" and _app_config != null:
+		target_size = Vector2i(
+			int(_app_config.get("image_ratio_width")),
+			int(_app_config.get("image_ratio_height"))
+		)
+		if _current_image_size.x > 0:
+			target_size = _app_config.call("get_window_size_for_image", _current_image_size)
+	if DisplayServer.window_get_size() != target_size:
+		DisplayServer.window_set_size(target_size)
+
+func _ui_text(key: String, fallback: String) -> String:
+	var app_config: Node = _app_config
+	if app_config == null:
+		app_config = get_node_or_null("/root/AppConfig")
+	if app_config != null:
+		return str(app_config.call("get_ui_text", key, fallback))
+	return fallback
+
+func _apply_localized_static_text() -> void:
+	var labels := {
+		"../PanelContainer/VBoxContainer/Main/PanelContainer/VBoxContainer/PanelContainer/title": ["server_list_title", "Server list:"],
+		"../PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer/PanelContainer/name": ["column_name", "name"],
+		"../PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer/PanelContainer2/port": ["column_port", "port"],
+		"../PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer/PanelContainer3/players": ["column_players", "players"],
+		"../PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer/PanelContainer4/tps": ["column_tps", "tps"],
+		"../PanelContainer/VBoxContainer/detailed/VBoxContainer/table/HBoxContainer/PanelContainer5/status": ["column_status", "status"]
+	}
+	for path in labels:
+		var label: Node = get_node_or_null(path)
+		if label != null:
+			label.set("text", _ui_text(labels[path][0], labels[path][1]))
 
 func _on_control_on_flush_servers(ServerList: Array) -> void:
 	CacheServerList.clear()
@@ -100,11 +148,11 @@ func _refresh_uis():
 	avgTps = avgTps / div
 
 	_ensure_conclusion_count(5)
-	_set_conclusion_text(0, "Total server:%s" % Maxserver)
-	_set_conclusion_text(1, "Online server:%s" % onlineserver)
-	_set_conclusion_text(2, "Offline server:%s" % (Maxserver - onlineserver))
-	_set_conclusion_text(3, "Player:%s / %s" % [Maxplayers, players])
-	_set_conclusion_text(4, "Avg Tps:%s" % avgTps)
+	_set_conclusion_text(0, _ui_text("total_servers", "Total server:%s") % Maxserver)
+	_set_conclusion_text(1, _ui_text("online_servers", "Online server:%s") % onlineserver)
+	_set_conclusion_text(2, _ui_text("offline_servers", "Offline server:%s") % (Maxserver - onlineserver))
+	_set_conclusion_text(3, _ui_text("player_summary", "Player:%s / %s") % [Maxplayers, players])
+	_set_conclusion_text(4, _ui_text("average_tps", "Avg Tps:%s") % avgTps)
 
 	lastupdate.text = lastupdateText % Time.get_datetime_string_from_system(false, true)
 	table.refresh()
@@ -126,7 +174,7 @@ func _apply_server_data_recursive(node: Node, servername: String, port: String,
 			"players":
 				r.text = "%d/%d" % [player, maxplayer]
 			"tpsCount":
-				r.text = "tps: %d/%d" % [tps, maxtps]
+				r.text = _ui_text("tps_value", "tps: %d/%d") % [tps, maxtps]
 			"status":
 				r.text = status
 		if n.name == "tpsStick" and n is Panel:
@@ -179,6 +227,8 @@ func GetNewImage() -> void:
 	imgapi.startGetImage(done)
 
 func done(image:Image,redirects:Dictionary) -> void:
+	_current_image_size = Vector2i(image.get_width(), image.get_height())
+	_apply_window_size()
 	image.generate_mipmaps()
 	var texture := ImageTexture.create_from_image(image)
 	emit_signal("OnImgAccquired", texture)
@@ -197,17 +247,17 @@ const change_url_action := "change_url"
 func _on_control_on_http_listener_failed(info: String, isNeedChangeUrl: bool) -> void:
 	if(dialog == null):
 		dialog = AcceptDialog.new()
-		dialog.add_button("change url?",true,change_url_action)
+		dialog.add_button(_ui_text("listener_change_button", "change url?"),true,change_url_action)
 		dialog.custom_action.connect(_custom_action)
 		dialog.initial_position = Window.WINDOW_INITIAL_POSITION_CENTER_SCREEN_WITH_MOUSE_FOCUS
 		self.get_parent().add_child(dialog)
-	dialog.dialog_text = info
+	dialog.dialog_text = _ui_text("listener_error", "Listener failed: %s") % info
 	dialog.show()
 	if(isNeedChangeUrl):
-		openUrlWindow("Failed to listen:%s ,try change a url or run as admin" % [serverstate.HttpListenerPrefix])
+		openUrlWindow(_ui_text("listener_change_hint", "Failed to listen:%s, try changing the URL or run as administrator") % serverstate.HttpListenerPrefix)
 func _custom_action(action: StringName):
 	if(action == change_url_action):
-		openUrlWindow("Failed to listen:%s ,try change a url or run as admin" % [serverstate.HttpListenerPrefix])
+		openUrlWindow(_ui_text("listener_change_hint", "Failed to listen:%s, try changing the URL or run as administrator") % serverstate.HttpListenerPrefix)
 	
 func openUrlWindow(reason:String):
 	if(prefixWindow == null):
@@ -216,9 +266,11 @@ func openUrlWindow(reason:String):
 		if(res is prefix_window_manager):
 			prefixWindow = res
 			res.OnApplyNewPrefix.connect(_onApplyNewPrefix)
+			
 	prefixWindow.reason = reason
 	prefixWindow.show()
 
 func _onApplyNewPrefix(prefix:String) -> void:
 	serverstate.HttpListenerPrefix = prefix
+	get_node("/root/AppConfig").call("set_server_prefix", prefix)
 	serverstate.TryInit()

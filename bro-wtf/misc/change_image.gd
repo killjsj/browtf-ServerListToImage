@@ -32,16 +32,16 @@ var _downscaled_img: Image = null
 
 func _ready() -> void:
 	_glass_shader = load("res://glass.gdshader") as Shader
-	for n in get_children(true):
-		if n is TextureRect and n.material is ShaderMaterial:
-			n.material.set_shader_parameter("quality", 0)
+	#for n in get_children(true):
+		#if n is TextureRect and n.material is ShaderMaterial:
+			#n.material.set_shader_parameter("quality", 0)
 
 func _prepare_color_cache(texture: ImageTexture) -> void:
 	var img := texture.get_image()
 	if img == null or img.is_empty():
 		return
 	_downscaled_img = img.duplicate()
-	var target_size := 160
+	var target_size := 200
 	var max_dim = max(_downscaled_img.get_width(), _downscaled_img.get_height())
 	if max_dim > target_size:
 		var scale := float(target_size) / float(max_dim)
@@ -86,10 +86,9 @@ func _ensure_glass_material(panel: PanelContainer, depth: int, tint: Color) -> v
 		mat = ShaderMaterial.new()
 		mat.shader = _glass_shader
 		panel.material = mat
-	mat.set_shader_parameter("blur_amount", maxf(1.5, 5.5 - depth * 0.6))
+	mat.set_shader_parameter("blur_amount", maxf(1.5, 5.0 - depth * 0.55))
 	mat.set_shader_parameter("brightness", maxf(0.8, 1.05 - depth * 0.6))
 	mat.set_shader_parameter("tint", tint)
-	mat.set_shader_parameter("quality", 0)
 
 func _has_text_directly(panel: PanelContainer) -> bool:
 	for c in panel.get_children():
@@ -117,7 +116,7 @@ func _sample_bg_under_label(label: Control) -> Color:
 	var y1 := clampi(int((global_rect.position.y + global_rect.size.y) / vp_size.y * img_h), y0, img_h - 1)
 
 	var r: float = 0.0; var g: float = 0.0; var b: float = 0.0; var count := 0
-	var step := maxf(1.0, maxf(x1 - x0, y1 - y0) / 4.0)
+	var step := maxf(1.0, maxf(x1 - x0, y1 - y0) / 8.0)
 	for py in range(y0, y1 + 1, step):
 		for px in range(x0, x1 + 1, step):
 			var pixel := img.get_pixel(px, py)

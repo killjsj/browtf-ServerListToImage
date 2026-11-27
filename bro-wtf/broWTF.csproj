@@ -1,7 +1,33 @@
-<Project Sdk="Godot.NET.Sdk/4.7.1">
+<Project Sdk="Godot.NET.Sdk/4.7.2">
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <TargetFramework Condition=" '$(GodotTargetPlatform)' == 'android' ">net9.0</TargetFramework>
     <EnableDynamicLoading>true</EnableDynamicLoading>
   </PropertyGroup>
+  <ItemGroup Condition="'$(GodotTargetPlatform)' == 'android'">
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <!-- Godot loads project assemblies without the ASP.NET shared framework, so make its managed runtime assemblies app-local. -->
+  <Target Name="UseLocalAspNetCoreRuntimeAssemblies"
+          BeforeTargets="ResolveAssemblyReferences"
+          Condition="'$(GodotTargetPlatform)' != 'android'">
+    <ItemGroup>
+      <_AspNetCoreKnownFramework Include="@(KnownFrameworkReference)"
+                                 Condition="'%(Identity)' == 'Microsoft.AspNetCore.App' and '%(TargetFramework)' == '$(TargetFramework)'" />
+    </ItemGroup>
+    <PropertyGroup>
+      <_AspNetCoreRuntimeVersion>@(_AspNetCoreKnownFramework->'%(TargetingPackVersion)')</_AspNetCoreRuntimeVersion>
+      <_PathSeparator>$([System.IO.Path]::DirectorySeparatorChar)</_PathSeparator>
+      <_AspNetCoreRuntimeDirectory>$(NetCoreRoot)shared$(_PathSeparator)Microsoft.AspNetCore.App$(_PathSeparator)$(_AspNetCoreRuntimeVersion)</_AspNetCoreRuntimeDirectory>
+    </PropertyGroup>
+    <Error Condition="'$(_AspNetCoreRuntimeVersion)' == ''"
+           Text="Could not determine the ASP.NET Core runtime version from the installed .NET SDK." />
+    <Error Condition="!Exists('$(_AspNetCoreRuntimeDirectory)$(_PathSeparator)Microsoft.AspNetCore.dll')"
+           Text="ASP.NET Core runtime assemblies were not found at '$(_AspNetCoreRuntimeDirectory)'." />
+    <ItemGroup>
+      <Reference Include="$(_AspNetCoreRuntimeDirectory)$(_PathSeparator)Microsoft*.dll;$(_AspNetCoreRuntimeDirectory)$(_PathSeparator)System.Diagnostics.EventLog.dll;$(_AspNetCoreRuntimeDirectory)$(_PathSeparator)System.IO.Pipelines.dll;$(_AspNetCoreRuntimeDirectory)$(_PathSeparator)System.Security.Cryptography.Pkcs.dll;$(_AspNetCoreRuntimeDirectory)$(_PathSeparator)System.Security.Cryptography.Xml.dll;$(_AspNetCoreRuntimeDirectory)$(_PathSeparator)System.Threading.RateLimiting.dll">
+        <Private>true</Private>
+      </Reference>
+    </ItemGroup>
+  </Target>
 </Project>

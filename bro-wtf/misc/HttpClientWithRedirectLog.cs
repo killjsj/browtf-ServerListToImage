@@ -17,7 +17,7 @@ public partial class HttpClientWithRedirectLog : Node
 	}
 	public override void _ExitTree()
 	{
-		CancelCurrent();
+		CancelCurrent(false);
 		base._ExitTree();
 	}
 
@@ -25,29 +25,42 @@ public partial class HttpClientWithRedirectLog : Node
 	private GodotThread current = new();
 	public void CancelCurrent()
 	{
-		if (!cancellationToken.IsCancellationRequested) cancellationToken.Cancel();
-		if (cancellationToken != null) cancellationToken.Dispose();
-		cancellationToken = new();
-		if (current.IsStarted()) current.WaitToFinish();
+		CancelCurrent(true);
+	}
+
+	private void CancelCurrent(bool waitForCompletion)
+	{
+		var previousToken = cancellationToken;
+		cancellationToken = waitForCompletion ? new() : null;
+		previousToken?.Cancel();
+		if (waitForCompletion && current.IsStarted()) current.WaitToFinish();
+		previousToken?.Dispose();
 	}
 	public void Get(string Url, Dictionary<string, string> headers)
 	{
 		CancelCurrent();
-		current.Start(Callable.From(() => GetThread(Url, headers, cancellationToken.Token)));
+		var token = cancellationToken.Token;
+		current.Start(Callable.From(() => GetThread(Url, headers, token)));
 	}
 	private void GetThread(string Url, Dictionary<string, string> headers, CancellationToken token)
 	{
-		token.ThrowIfCancellationRequested();
-		var re = GetAsync(Url, headers, true, token).Result;
-		if(re != null && re.Count > 0 && !token.IsCancellationRequested){
-			CallDeferred(Node.MethodName.EmitSignal, SignalName.OnHTTPReqDone, re);
+		try
+		{
+			token.ThrowIfCancellationRequested();
+			var re = GetAsync(Url, headers, true, token).GetAwaiter().GetResult();
+			if (token.IsCancellationRequested) return;
+			if (re != null && re.Count > 0)
+			{
+				CallDeferred(Node.MethodName.EmitSignal, SignalName.OnHTTPReqDone, re);
+			}
+			else
+			{
+				CallDeferred(Node.MethodName.EmitSignal, SignalName.OnHTTPReqError, re ?? new());
+			}
 		}
-		else{
-			if(token.IsCancellationRequested) return;
-			if(re == null) re = new();
-			CallDeferred(Node.MethodName.EmitSignal, SignalName.OnHTTPReqError, re);
+		catch (OperationCanceledException) when (token.IsCancellationRequested)
+		{
 		}
-
 	}
 	[Signal]
 	public delegate void OnHTTPReqDoneEventHandler(Dictionary<string, HttpResponse> redirects);
@@ -112,6 +125,10 @@ public partial class HttpClientWithRedirectLog : Node
 
 				}
 			}
+		}
+		catch (OperationCanceledException) when (token.IsCancellationRequested)
+		{
+			return null;
 		}
 		catch(Exception e)
 		{

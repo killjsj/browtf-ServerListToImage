@@ -46,5 +46,6 @@ namespace bruh_ServerInfoUpdater_plugin
     {
         public string TargetHttpListenerPrefix { get; set; } = "http://127.0.0.1:1234/";
         public float UpdateDelay{ get; set; } = 10;
+        public int SmallestSize { get; set; } = 2;
     }
 }
